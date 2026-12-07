@@ -9,14 +9,14 @@ using namespace pros;
 
 Controller controller1(E_CONTROLLER_MASTER);
  // left motor group
-MotorGroup right_mg({2, -4, 8}, MotorGearset::blue);
+MotorGroup right_mg({2, -4}, MotorGearset::blue);
 // right motor group
-MotorGroup left_mg({-12, 13, -15}, MotorGearset::blue);
+MotorGroup left_mg({-3, 13}, MotorGearset::blue);
 
 pros::adi::Pneumatics claw('C', false); //initally closed
 
 // cascade lift motors
-MotorGroup lift({6, -17}, MotorGearset::green);
+MotorGroup lift({6, -17, 8, -15}, MotorGearset::green);
 
 // toggle motors
 MotorGroup toggle({7, -5});
