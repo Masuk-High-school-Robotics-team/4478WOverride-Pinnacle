@@ -9,9 +9,9 @@ using namespace pros;
 
 Controller controller1(E_CONTROLLER_MASTER);
  // left motor group
-MotorGroup right_mg({2, -4}, MotorGearset::blue);
+MotorGroup right_mg({2, -21,}, MotorGearset::blue);
 // right motor group
-MotorGroup left_mg({-3, 13}, MotorGearset::blue);
+MotorGroup left_mg({3, -13}, MotorGearset::blue);
 
 pros::adi::Pneumatics claw('C', false); //initally closed
 
