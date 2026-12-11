@@ -62,7 +62,7 @@ void competition_initialize() {}
 void autonomous() {
 	//run_selected_auton();
     //recf_skills_slot1();
-    recf_match_slot1();
+    recf_match_slot2();
     //this is for pid tuning
 }
 
@@ -117,7 +117,7 @@ void opcontrol() {
 
         //toggle
         if (controller1.get_digital(E_CONTROLLER_DIGITAL_R2)) {
-            toggle.move(127);
+            toggle.move(32);
         }
         else{
             toggle.set_brake_mode(E_MOTOR_BRAKE_COAST);

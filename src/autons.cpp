@@ -100,7 +100,7 @@ void recf_match_slot1() {
 void recf_match_slot2() { 
     
     pros::lcd::set_text(1, "Running: RECF Match Slot 2"); 
-
+    turntoPID(90);
 }
 
 void recf_match_slot3() { 
