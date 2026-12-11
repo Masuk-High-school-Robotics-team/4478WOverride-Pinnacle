@@ -35,12 +35,7 @@ void opcontrol() {
     lift.tare_position();
 
     while (true) {
-        if (controller1.is_connected() != 1) {
-            stop_drive();
-            set_brain_status("Controller disconnected");
-            delay(25);
-            continue;
-        }
+
 
         set_brain_status("Driver control");
         const int leftY = controller1.get_analog(E_CONTROLLER_ANALOG_LEFT_Y);
