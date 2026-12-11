@@ -7,7 +7,6 @@
 
 using namespace pros;
 
-Controller controller1(E_CONTROLLER_MASTER);
  // left motor group
 MotorGroup right_mg({2, -21,}, MotorGearset::blue);
 // right motor group
@@ -82,23 +81,4 @@ lemlib::ControllerSettings lateral_controller(10, // proportional gain (kP)
                                               0 // maximum acceleration (slew)
 );
 
-// input curve for throttle input during driver control
-lemlib::ExpoDriveCurve throttle_curve(3, // joystick deadband out of 127
-                                     10, // minimum output where drivetrain will move out of 127
-                                     1.019 // expo curve gain
-);
-
-// input curve for steer input during driver control
-lemlib::ExpoDriveCurve steer_curve(3, // joystick deadband out of 127
-                                  10, // minimum output where drivetrain will move out of 127
-                                  1.019 // expo curve gain
-);
-
-
-lemlib::Chassis chassis(drivetrain,
-                        lateral_controller,
-                        angular_controller,
-                        sensors,
-                        &throttle_curve, 
-                        &steer_curve
-);
+lemlib::Chassis chassis(drivetrain, lateral_controller, angular_controller, sensors);
