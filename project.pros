@@ -635,8 +635,8 @@
       }
     },
     "upload_options": {
-      "slot": 1,
-      "icon": "pizza"
+      "slot": 2,
+      "icon": "pros"
     },
     "use_early_access": false
   }

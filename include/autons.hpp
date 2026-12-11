@@ -35,6 +35,12 @@ extern int current_slot; // 0, 1, 2, 3
 // runner fucntion called during autonomus()
 void run_selected_auton();
 
+// Testing routines: callable directly from autonomous() or through the menu.
+// Declare any future test function here too, and define it outside anonymous namespaces.
+void tuneTurns();
+void tuneDistance();
+void tuneCoordinates();
+
 //declerations for auton routines
 
 //vex ovvverride match

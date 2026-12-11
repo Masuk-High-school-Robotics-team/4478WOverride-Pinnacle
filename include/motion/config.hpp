@@ -9,6 +9,10 @@ constexpr double trackWidth = 13.0625;
 constexpr std::uint32_t loopMs = 10;
 constexpr std::uint32_t telemetryMs = 100;
 
+// Robot direction test: left positive / right negative rotates counterclockwise.
+// Reverse only angular mixing so positive heading commands rotate clockwise.
+constexpr double clockwiseOutputSign = -1;
+
 // Same order and gain scale as LemLib. Angular gains still need robot tuning.
 
 // Lateral controller
@@ -39,7 +43,7 @@ inline constexpr PIDProfile headingHold{
 
 // Angular controller for turns
 inline constexpr PIDProfile turn{
-    0.846666666667, // proportional gain (kP)
+    1.4, // proportional gain (kP)
     0, // integral gain (kI)
     8.466666666667, // derivative gain (kD)
     5, // anti windup

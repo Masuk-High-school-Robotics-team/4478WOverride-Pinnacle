@@ -85,7 +85,6 @@ void recf_skills_slot4() {
 }
 
 
-namespace {
 // All profiles are UNTUNED. Run only on a clear practice field.
 // These functions ARE the tuning routines. The menu matrix below points directly
 // to them, rather than to the empty vex_skills_slot3/4 and recf_skills_slot2 bodies.
@@ -101,7 +100,9 @@ void tuneTurns() {
 }
 void tuneDistance() {
     // VEX Override -> Skills -> Slot 4: 24 inches forward, then backward.
+    // Use normal distance and heading-hold profiles together.
     const motion::Options options(5000);
+
     if (motion::driveDistance(24, options) != motion::Result::settled) return;
     if (motion::driveDistance(-24, options) != motion::Result::settled) return;
 }
@@ -111,7 +112,6 @@ void tuneCoordinates() {
     const motion::Options options(12000);
     if (motion::moveToPose(12, 24, 0, options) != motion::Result::settled) return;
     if (motion::moveToPose(0, 0, 0, options) != motion::Result::settled) return;
-}
 }
 
 // Original 2 x 2 x 4 menu matrix and all existing names are retained.

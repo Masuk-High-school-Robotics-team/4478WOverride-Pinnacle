@@ -8,7 +8,7 @@
 namespace motion {
     namespace {
 
-        // Shared motor access: only the current autonomous command or driver may write outputs.
+        //shared motor access: only the current autonomous command or driver may write outputs
         pros::Mutex outputMutex;
         std::atomic<bool> autonomousEnabled{false};
         std::atomic<bool> driverEnabled{false};
@@ -16,7 +16,7 @@ namespace motion {
         std::atomic<const char *> currentStatus{"Not initialized"};
         std::atomic<bool> initializationFinished{false};
 
-        // Stop both sides. The caller must hold outputMutex.
+        //stop both sides caller needs to hold outputmutex
         void brakeLocked() {
             left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
             right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_BRAKE);
@@ -24,7 +24,7 @@ namespace motion {
             right_mg.brake();
         }
 
-        // Reject non-finite gains and invalid settling/filter settings before moving.
+        //reject non-finite gains and invalid settling/filter settings before moving
         bool validProfile(const PIDProfile &p) {
             return std::isfinite(p.kP) && p.kP >= 0 && std::isfinite(p.kI) && p.kI >= 0 &&
                    std::isfinite(p.kD) && p.kD >= 0 && std::isfinite(p.integralRange) &&
@@ -36,7 +36,7 @@ namespace motion {
                    (p.tolerance > 0 || p.largeTolerance > 0);
         }
 
-        // Validate the overall deadline, voltage ceiling, acceleration, and all PID profiles.
+        //validate the overall deadline, voltage ceiling, acceleration, and all pid profiles
         bool validOptions(const Options &o) {
             return o.timeoutMs > 0 && o.timeoutMs < 0x80000000u && std::isfinite(o.maxVoltage) &&
                    o.maxVoltage > 0 && o.maxVoltage <= 12000 && std::isfinite(o.acceleration) &&
@@ -44,14 +44,14 @@ namespace motion {
                    validProfile(o.distance) && validProfile(o.headingHold) && validProfile(o.turn);
         }
 
-        // Generation ownership survives PROS killing/restarting the autonomous task.
-        // Lifecycle callbacks revoke it; no mutex is held across a blocking movement.
+        //generation ownership still works if pros kills/restarts the autonomous task
+        //lifecycle callbacks revoke it; no mutex held during a blocking movement
         struct Command {
             const Options options;
             std::uint32_t token = 0, start;
             Result admission = Result::settled;
 
-            // Claim a unique command ID; refuse overlapping commands without disturbing them.
+            //grab a unique command id and reject overlapping commands without messing with them
             explicit Command(const Options &value) : options(value), start(pros::millis()) {
                 outputMutex.take();
                 if (!autonomousEnabled || pros::competition::is_disabled() || owner != 0)
@@ -68,7 +68,7 @@ namespace motion {
                 outputMutex.give();
             }
 
-            // Check cancellation, sensor health, and the single deadline shared by every stage.
+            //check cancellation, sensor health, and the single deadline shared by every stage
             Result check() const {
                 if (admission != Result::settled)
                     return admission;
@@ -78,10 +78,10 @@ namespace motion {
                     return Result::cancelled;
                 if (pros::millis() - start >= options.timeoutMs)
                     return Result::timedOut;
-                return Result::settled; // here means permission to continue
+                return Result::settled; //means we can keep going here
             }
 
-            // Recheck ownership while locked before sending voltage to the motors.
+            //recheck ownership while locked before sending voltage to the motors
             bool output(DriveOutput value) {
                 outputMutex.take();
                 const bool permitted =
@@ -101,7 +101,7 @@ namespace motion {
                 outputMutex.give();
             }
 
-            // Release ownership and report the result. An old command cannot brake a new owner.
+            //release ownership and report the result old commands cant brake a new owner
             Result finish(Result result) {
                 outputMutex.take();
                 if (token != 0 && owner == token) {
@@ -117,7 +117,7 @@ namespace motion {
             }
         };
 
-        // Run one straight-drive or turning stage. Each stage starts with fresh PID state.
+        //run one straight-drive or turning stage each stage gets fresh pid state
         Result runStage(Command &command, bool driving, double target, bool shortest = false) {
             auto result = command.check();
             if (result != Result::settled)
@@ -150,15 +150,15 @@ namespace motion {
                     return Result::sensorFault;
                 }
 
-                // Straight travel uses encoder distance; turning uses the accumulated field
-                // heading.
+                //straight travel uses encoder distance; turning uses the accumulated field
+                //heading
                 const double measured =
                     driving ? sample.distance - start.distance : sample.pose.theta;
                 const double error =
                     !driving && shortest ? wrapDegrees(target - measured) : target - measured;
                 const double headingError = wrapDegrees(start.pose.theta - sample.pose.theta);
 
-                // Error must remain inside tolerance continuously for the settling duration.
+                //error needs to stay inside tolerance the whole settling time
                 const bool primaryDone = primarySettler.update(error, profile, now);
                 const bool headingDone =
                     headingSettler.update(headingError, options.headingHold, now);
@@ -167,8 +167,8 @@ namespace motion {
                     return Result::settled;
                 }
 
-                // Calculate PID outputs, mix forward/turn power, then limit voltage and
-                // acceleration.
+                //calculate pid outputs, mix forward/turn power, then limit voltage and
+                //acceleration
                 const double control =
                     profileSlew(primary.update(error, dt), previousControl, profile.slew, dt);
                 previousControl = control;
@@ -177,21 +177,25 @@ namespace motion {
                                           options.headingHold.slew, dt)
                             : 0;
                 previousCorrection = correction;
-                auto output = limitOutput(driving ? control : 0, driving ? correction : control,
+                // The hardware direction test established which differential output is clockwise.
+                // This sign applies equally to in-place turns and straight-drive heading hold.
+                auto output = limitOutput(driving ? control : 0,
+                                          config::clockwiseOutputSign * (driving ? correction : control),
                                           options.maxVoltage);
                 output.left = slew(output.left, previous.left, options.acceleration, dt);
                 output.right = slew(output.right, previous.right, options.acceleration, dt);
-                // PID outputs can exceed floating point range with invalid extreme settings.
+                //pid outputs can exceed floating point range with invalid extreme settings
                 if (!std::isfinite(output.left) || !std::isfinite(output.right)) {
                     command.brake();
                     return Result::invalidOptions;
                 }
 
-                // Feed the actual limited output back to the integral anti-windup calculation.
-                primary.commit(driving ? (output.left + output.right) / 2
-                                       : (output.left - output.right) / 2);
+                //feed the actual limited output back to the integral anti-windup calculation
+                const double appliedTurn = config::clockwiseOutputSign *
+                                           (output.left - output.right) / 2;
+                primary.commit(driving ? (output.left + output.right) / 2 : appliedTurn);
                 if (driving)
-                    heading.commit((output.left - output.right) / 2);
+                    heading.commit(appliedTurn);
                 if (!command.output(output)) {
                     const auto reason = command.check();
                     return reason == Result::settled ? Result::cancelled : reason;
@@ -201,17 +205,19 @@ namespace motion {
                     const auto p = primary.terms(), h = heading.terms();
                     std::printf(
                         "motion,%s,t=%lu,target=%.3f,measured=%.3f,error=%.3f,P=%.1f,I=%.1f,D=%.1f,"
-                        "headingError=%.3f,hP=%.1f,hI=%.1f,hD=%.1f,left=%.0f,right=%.0f\n",
+                        "headingError=%.3f,hP=%.1f,hI=%.1f,hD=%.1f,left=%.0f,right=%.0f,"
+                        "x=%.2f,y=%.2f\n",
                         driving ? "distance" : "turn",
                         static_cast<unsigned long>(now - command.start), target, measured, error,
-                        p.p, p.i, p.d, headingError, h.p, h.i, h.d, output.left, output.right);
+                        p.p, p.i, p.d, headingError, h.p, h.i, h.d, output.left, output.right,
+                        sample.pose.x, sample.pose.y);
                     lastLog = now;
                 }
                 pros::Task::delay_until(&wake, config::loopMs);
             }
         }
 
-        // Coordinate moves use separate turn and drive stages, stopping on the first failure.
+        //coordinate moves use separate turn and drive stages, stopping on the first failure
         Result pointStages(Command &command, double x, double y) {
             auto result = command.check();
             if (result != Result::settled)
@@ -225,7 +231,7 @@ namespace motion {
             result = runStage(command, false, target.heading, true);
             if (result != Result::settled)
                 return result;
-            // Recompute travel distance after the turn, since a real turn may translate slightly.
+            //recompute travel distance after the turn, since the robot might move a little during the turn
             pose = odometry::sample().pose;
             target = pointTarget(pose.x, pose.y, x, y);
             result = runStage(command, true, target.distance);
@@ -239,9 +245,9 @@ namespace motion {
                        ? Result::settled
                        : Result::positionNotReached;
         }
-    } // namespace
+    } //namespace
 
-    // Human-readable result strings are shared by terminal telemetry and the brain menu.
+    //human-readable result strings are shared by terminal telemetry and the brain menu
     const char *resultName(Result result) {
         switch (result) {
         case Result::settled:
@@ -260,19 +266,19 @@ namespace motion {
         return "Unknown result";
     }
 
-    // Start position tracking and the independent disable/sensor-fault watchdog once.
+    //start position tracking and the independent disable/sensor-fault watchdog once
     bool initialize() {
         currentStatus = "Calibrating IMU";
         const bool ready = odometry::initialize();
         currentStatus = ready ? "Ready - UNTUNED" : resultName(Result::sensorFault);
         initializationFinished = true;
-        // Independent watchdog also stops output if PROS kills a movement task.
+        //independent watchdog also stops output if pros kills a movement task
         static pros::Task watchdog([] {
             while (true) {
                 const bool fault = !odometry::sample().healthy;
                 outputMutex.take();
-                // Recheck the mode under the output lock so a stale watchdog sample
-                // cannot revoke a driver takeover that just finished.
+                //recheck the mode under the output lock so a stale watchdog sample
+                //cant revoke a driver takeover that just finished
                 if (autonomousEnabled && (pros::competition::is_disabled() || fault)) {
                     autonomousEnabled = false;
                     owner = 0;
@@ -286,7 +292,7 @@ namespace motion {
         return ready;
     }
 
-    // Revoke command ownership immediately, then brake both drive sides.
+    //revoke command ownership immediately, then brake both drive sides
     void stop() {
         outputMutex.take();
         owner = 0;
@@ -295,7 +301,7 @@ namespace motion {
         outputMutex.give();
     }
 
-    // Called by the autonomous callback to give autonomous commands drivetrain access.
+    //called by the autonomous callback to give autonomous commands drivetrain access
     void beginAutonomous() {
         outputMutex.take();
         owner = 0;
@@ -306,7 +312,7 @@ namespace motion {
         outputMutex.give();
     }
 
-    // Called when autonomous ends or the robot is disabled; revoke all motor access.
+    //called when autonomous ends or the robot is disabled; revoke all motor access
     void endAutonomous() {
         outputMutex.take();
         autonomousEnabled = driverEnabled = false;
@@ -315,7 +321,7 @@ namespace motion {
         outputMutex.give();
     }
 
-    // Cancel autonomous ownership before enabling joystick control.
+    //cancel autonomous ownership before enabling joystick control
     void driverTakeover() {
         endAutonomous();
         outputMutex.take();
@@ -324,7 +330,7 @@ namespace motion {
         outputMutex.give();
     }
 
-    // Apply the original tank-drive joystick curve while driver control owns the motors.
+    //apply the original tank-drive joystick curve while driver control owns the motors
     void tank(int left, int right) {
         outputMutex.take();
         if (driverEnabled && !pros::competition::is_disabled()) {
@@ -334,7 +340,7 @@ namespace motion {
         outputMutex.give();
     }
 
-    // Prevent a field-origin reset while an autonomous command is using the pose.
+    //prevent a field-origin reset while an autonomous command is using the pose
     bool setPose(double x, double y, double heading) {
         outputMutex.take();
         const bool result = owner == 0 && odometry::setPose(x, y, heading);
@@ -352,7 +358,7 @@ namespace motion {
         return currentStatus.load();
     }
 
-    // Public blocking movement commands: claim ownership, run stages, and always finish.
+    //public blocking movement commands: claim ownership, run stages, and always finish
     Result driveDistance(double inches, const Options &options) {
         Command command(options);
         return command.finish(runStage(command, true, inches));
@@ -363,7 +369,7 @@ namespace motion {
         return command.finish(runStage(command, false, degrees, true));
     }
 
-    // Relative turns intentionally keep the full signed angle, even beyond one revolution.
+    //relative turns intentionally keep the full signed angle, even beyond one revolution
     Result turnBy(double degrees, const Options &options) {
         Command command(options);
         const auto result = command.check();
@@ -377,7 +383,7 @@ namespace motion {
         return command.finish(pointStages(command, x, y));
     }
 
-    // Only attempt the final heading after reaching the point; verify position again afterward.
+    //only attempt the final heading after reaching the point; verify position again afterward
     Result moveToPose(double x, double y, double heading, const Options &options) {
         Command command(options);
         if (!std::isfinite(heading))
@@ -394,4 +400,4 @@ namespace motion {
         }
         return command.finish(result);
     }
-} // namespace motion
+} //namespace motion
