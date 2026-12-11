@@ -1,7 +1,7 @@
 {
   "py/object": "pros.conductor.project.Project",
   "py/state": {
-    "project_name": "4478WOverride-Pinnacle",
+    "project_name": "4478W Left",
     "target": "v5",
     "templates": {
       "LemLib": {
