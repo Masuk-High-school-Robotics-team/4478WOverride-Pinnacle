@@ -1,5 +1,15 @@
 #pragma once
 
+#include "main.h"
+
+// Hardware references from main.cpp
+extern pros::Controller controller1;
+extern pros::MotorGroup left_mg;
+extern pros::MotorGroup right_mg;
+extern pros::adi::Pneumatics claw;
+extern pros::MotorGroup lift;
+extern pros::Imu imu;
+
 // PID Functions (ported from 4478W_PushBack)
 double medianMotorPos();
 bool checkMotors(double error);

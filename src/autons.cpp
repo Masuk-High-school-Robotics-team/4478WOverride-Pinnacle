@@ -10,4 +10,4 @@ void run_right_route() {
 
 } // namespace
 
-const AutonRoute auton_route{"4478W Right Auton", 15000, run_right_route};
+const AutonRoute auton_route{"4478W Right Auton", run_right_route};
