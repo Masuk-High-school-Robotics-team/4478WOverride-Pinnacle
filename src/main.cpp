@@ -19,7 +19,4 @@ void autonomous() {
     set_brain_status("Auton complete");
 }
 
-void opcontrol() {
-    // PROS uses opcontrol for standalone runs without competition control.
-    if (!pros::competition::is_connected()) autonomous();
-}
+void opcontrol() {}
