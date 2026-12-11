@@ -1,21 +1,24 @@
 #include "autonfunctions.hpp"
+#include "autons.hpp"
+#include "devices.hpp"
 #include <cmath>
 #include <vector>
 #include <algorithm>
 
 //helper to wait until drive motors finish moving
 static void waitDriveMotors() {
-    pros::delay(50); // Small initial delay so motors register movement
-    while (std::abs(left_mg.get_actual_velocity()) > 1 || std::abs(right_mg.get_actual_velocity()) > 1) {
-        pros::delay(20);
+    auton_delay(50); // Small initial delay so motors register movement
+    while (auton_active() &&
+           (std::abs(left_mg.get_actual_velocity()) > 1 || std::abs(right_mg.get_actual_velocity()) > 1)) {
+        auton_delay(20);
     }
 }
 
 //helper to wait until lift motors finish moving
 static void waitLiftMotors() {
-    pros::delay(50); // Small initial delay
-    while (std::abs(lift.get_actual_velocity()) > 1) {
-        pros::delay(20);
+    auton_delay(50); // Small initial delay
+    while (auton_active() && std::abs(lift.get_actual_velocity()) > 1) {
+        auton_delay(20);
     }
     lift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
     lift.brake();
@@ -105,6 +108,8 @@ bool checkMotorsInertial(double error) {
 
 // Drive straight a target distance in MOTOR degrees (positive = forward)
 void drivePID(double target) {
+    if (!auton_active()) return;
+
     left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
@@ -137,7 +142,7 @@ void drivePID(double target) {
     double runTime = (std::fabs(target) / (250 * 6)) * 1000; // estimated time to run in ms
     uint32_t start = pros::millis();
 
-    while (PIDon || pros::millis() - start < runTime) {
+    while (auton_active() && (PIDon || pros::millis() - start < runTime)) {
         if (pros::millis() - start > estimatedTimeOut) break;
 
         double medPos = DRIVE_DIR * medianMotorPos(); // flip reading
@@ -171,7 +176,7 @@ void drivePID(double target) {
 
         PIDon = !checkMotors(error);
 
-        pros::delay(10);
+        auton_delay(10);
     }
 
     left_mg.brake();
@@ -180,6 +185,8 @@ void drivePID(double target) {
 
 // Turn by a RELATIVE angle in degrees (positive = right / clockwise)
 void turnPID(double target) {
+    if (!auton_active()) return;
+
     left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
@@ -207,7 +214,7 @@ void turnPID(double target) {
 
     uint32_t start = pros::millis();
 
-    while (PIDon) {
+    while (auton_active() && PIDon) {
         if (pros::millis() - start > PID_TIMEOUT_MS) break;
 
         double heading = imu.get_rotation();
@@ -228,7 +235,7 @@ void turnPID(double target) {
 
         PIDon = !checkMotorsInertial(error);
 
-        pros::delay(15);
+        auton_delay(15);
     }
 
     left_mg.brake();
@@ -237,6 +244,8 @@ void turnPID(double target) {
 
 // Turn to an ABSOLUTE heading in degrees (0-360, clockwise), taking the shortest way
 void turntoPID(double targetHeading) {
+    if (!auton_active()) return;
+
     left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
     right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
@@ -270,7 +279,7 @@ void turntoPID(double targetHeading) {
 
     uint32_t start = pros::millis();
 
-    while (PIDon) {
+    while (auton_active() && PIDon) {
         if (pros::millis() - start > PID_TIMEOUT_MS) break;
 
         double heading = imu.get_rotation();
@@ -291,7 +300,7 @@ void turntoPID(double targetHeading) {
 
         PIDon = !checkMotorsInertial(error);
 
-        pros::delay(15);
+        auton_delay(15);
     }
 
     left_mg.brake();
@@ -310,6 +319,7 @@ void driveInch(double inches) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void driveBackward(double degrees, int velocity) {
+    if (!auton_active()) return;
     left_mg.move_relative(std::abs(degrees), std::abs(velocity));
     right_mg.move_relative(std::abs(degrees), std::abs(velocity));
     waitDriveMotors();
@@ -317,6 +327,7 @@ void driveBackward(double degrees, int velocity) {
 
 
 void driveForward(double degrees, int velocity) {
+    if (!auton_active()) return;
     left_mg.move_relative(-std::abs(degrees), std::abs(velocity));
     right_mg.move_relative(-std::abs(degrees), std::abs(velocity));
     //waitDriveMotors();
@@ -324,6 +335,7 @@ void driveForward(double degrees, int velocity) {
 
 
 void turnLeft(double degrees, int velocity) {
+    if (!auton_active()) return;
     left_mg.move_relative(-std::abs(degrees), std::abs(velocity));
     right_mg.move_relative(std::abs(degrees), std::abs(velocity));
     waitDriveMotors();
@@ -331,6 +343,7 @@ void turnLeft(double degrees, int velocity) {
 
 
 void turnRight(double degrees, int velocity) {
+    if (!auton_active()) return;
     left_mg.move_relative(std::abs(degrees), std::abs(velocity));
     right_mg.move_relative(-std::abs(degrees), std::abs(velocity));
     waitDriveMotors();
@@ -338,17 +351,19 @@ void turnRight(double degrees, int velocity) {
 
 
 void driveTime(int timeMs, int velocity) {
+    if (!auton_active()) return;
     left_mg.move(velocity);
     right_mg.move(velocity);
-    pros::delay(timeMs);
+    auton_delay(timeMs);
     driveStop();
 }
 
 
 void turnTime(int timeMs, int velocity) {
+    if (!auton_active()) return;
     left_mg.move(velocity);
     right_mg.move(-velocity);
-    pros::delay(timeMs);
+    auton_delay(timeMs);
     driveStop();
 }
 
@@ -363,34 +378,40 @@ void driveStop() {
 
 
 void clawOpen() {
+    if (!auton_active()) return;
     //claw.set_value(false);
     claw.extend();
 }
 
 void clawClose() {
+    if (!auton_active()) return;
     claw.set_value(true);
 }
 
 void clawToggle() {
+    if (!auton_active()) return;
     claw.toggle();
 }
 
 
 void cascadeUp(double degrees, int velocity) {
+    if (!auton_active()) return;
     lift.move_relative(-std::abs(degrees), std::abs(velocity));
     waitLiftMotors();
 }
 
 
 void cascadeDown(double degrees, int velocity) {
+    if (!auton_active()) return;
     lift.move_relative(std::abs(degrees), std::abs(velocity));
     waitLiftMotors();
 }
 
 
 void cascadeTime(int timeMs, int velocity) {
+    if (!auton_active()) return;
     lift.move(velocity);
-    pros::delay(timeMs);
+    auton_delay(timeMs);
     cascadeStop();
 }
 
