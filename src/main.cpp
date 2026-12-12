@@ -27,7 +27,7 @@ constexpr Selection selections[] = {
 };
 
 void stop_motors() {
-    driveStop();
+    driveStop(pros::E_MOTOR_BRAKE_BRAKE);
     cascadeStop();
     toggle.brake();
 }
