@@ -1,5 +1,6 @@
 #include "autons.hpp"
 #include "autonfunctions.hpp"
+#include "devices.hpp"
 
 
 
@@ -100,9 +101,9 @@ void recf_match_slot1() {
 void recf_match_slot2() { 
     
     pros::lcd::set_text(1, "Running: RECF Match Slot 2"); 
-    turntoPID(90);
+    //chassis.moveToPoint(0, 48, 10000);
+    driveInch(48);
 }
-
 void recf_match_slot3() { 
     
     pros::lcd::set_text(1, "Running: RECF Match Slot 3"); 

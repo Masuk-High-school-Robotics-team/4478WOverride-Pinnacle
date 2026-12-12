@@ -1,6 +1,7 @@
 #pragma once
 
 #include "main.h"
+#include "pros/motors.h"
 
 // Hardware references from main.cpp
 extern pros::Controller controller1;
@@ -27,7 +28,7 @@ void turnRight(double degrees, int velocity = 100);
 
 void driveTime(int timeMs, int velocity = 100);
 void turnTime(int timeMs, int velocity = 100);
-void driveStop();
+void driveStop(pros::motor_brake_mode_e brakeMode);
 
 // Simple Pneumatic Claw Functions
 void clawOpen();

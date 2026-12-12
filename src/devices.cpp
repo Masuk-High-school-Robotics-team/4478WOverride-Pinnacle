@@ -42,7 +42,7 @@ lemlib::Drivetrain drivetrain(&left_mg, // left motor group
 
 
 // imu
-Imu imu(16);
+Imu imu(11);
 // horizontal tracking wheel encoder
 Rotation horizontal_encoder(20);
 Rotation vertical_encoder(19);
@@ -71,7 +71,7 @@ lemlib::ControllerSettings angular_controller(2, // proportional gain (kP)
                                               0 // maximum acceleration (slew)
 );
 
-lemlib::ControllerSettings lateral_controller(10, // proportional gain (kP)
+lemlib::ControllerSettings lateral_controller(7, // proportional gain (kP)
                                               0, // integral gain (kI)
                                               3, // derivative gain (kD)
                                               0, // anti windup

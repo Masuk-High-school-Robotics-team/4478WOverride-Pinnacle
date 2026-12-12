@@ -1,4 +1,5 @@
 #include "autonfunctions.hpp"
+#include "pros/motors.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -90,8 +91,8 @@ double medianMotorPos() {
 // Drive PID: returns true when we've settled (slow + close to target)
 // 10% of 600 rpm = 60 rpm
 bool checkMotors(double error) {
-    return std::fabs(left_mg.get_actual_velocity()) < 30 &&
-           std::fabs(right_mg.get_actual_velocity()) < 30 &&
+    return std::fabs(left_mg.get_actual_velocity()) < 40 &&
+           std::fabs(right_mg.get_actual_velocity()) < 40 &&
            std::fabs(error) < 4;
 }
 
@@ -105,13 +106,11 @@ bool checkMotorsInertial(double error) {
 
 // Drive straight a target distance in MOTOR degrees (positive = forward)
 void drivePID(double target) {
-    left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
-    right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
     left_mg.tare_position_all();
     right_mg.tare_position_all();
 
-    int estimatedTimeOut = (target/(200*60) + 0.75)* 1000;
+    int estimatedTimeOut = (target/(267*6) + .75) * 1000;
 
     bool PIDon = true;
 
@@ -121,9 +120,9 @@ void drivePID(double target) {
     //                start as the velocity gains scaled to the same strength.
     double pK, iK, dK;
     if (DRIVE_USE_VOLTAGE) {
-        pK = 0.3967;  // proportional constant
-        iK = 0;     // integral constant
-        dK = 4.6769420;  // derivative constant
+        pK = .379;  // proportional constant
+        iK = 0.0005;     // integral constant
+        dK = 7.7;  // derivative constantP
     } else {
         pK = 1.1;   // proportional constant
         iK = 0;     // integral constant
@@ -134,10 +133,9 @@ void drivePID(double target) {
     double prevError = target; // start equal to error so the first derivative is 0
     double integral = 0;
 
-    double runTime = (std::fabs(target) / (250 * 6)) * 1000; // estimated time to run in ms
     uint32_t start = pros::millis();
 
-    while (PIDon || pros::millis() - start < runTime) {
+    while (PIDon && pros::millis() - start < estimatedTimeOut) {
         if (pros::millis() - start > estimatedTimeOut) break;
 
         double medPos = DRIVE_DIR * medianMotorPos(); // flip reading
@@ -155,10 +153,11 @@ void drivePID(double target) {
         double speed = error * pK + integral * iK + derivative * dK;
 
         if (DRIVE_USE_VOLTAGE) {
-            // Not settled yet but power too low to move the robot -> bump it to the minimum
-            if (std::fabs(error) > 6 && std::fabs(speed) < DRIVE_MIN_POWER) {
+           /*// Not settled yet but power too low to move the robot -> bump it to the minimum
+            if (std::fabs(error) > 10 && std::fabs(speed) < DRIVE_MIN_POWER) {
                 speed = (speed >= 0 ? 1 : -1) * DRIVE_MIN_POWER;
             }
+            */
             if (speed > 127) speed = 127;
             if (speed < -127) speed = -127;
 
@@ -174,14 +173,11 @@ void drivePID(double target) {
         pros::delay(10);
     }
 
-    left_mg.brake();
-    right_mg.brake();
+    driveStop(MOTOR_BRAKE_BRAKE);
 }
 
 // Turn by a RELATIVE angle in degrees (positive = right / clockwise)
 void turnPID(double target) {
-    left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
-    right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
     bool PIDon = true;
 
@@ -231,14 +227,12 @@ void turnPID(double target) {
         pros::delay(15);
     }
 
-    left_mg.brake();
-    right_mg.brake();
+    driveStop(MOTOR_BRAKE_COAST);
+    
 }
 
 // Turn to an ABSOLUTE heading in degrees (0-360, clockwise), taking the shortest way
 void turntoPID(double targetHeading) {
-    left_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
-    right_mg.set_brake_mode_all(pros::E_MOTOR_BRAKE_COAST);
 
     bool PIDon = true;
 
@@ -294,8 +288,7 @@ void turntoPID(double targetHeading) {
         pros::delay(15);
     }
 
-    left_mg.brake();
-    right_mg.brake();
+    driveStop(MOTOR_BRAKE_COAST);
 }
 
 // Drive a distance in inches using drivePID
@@ -341,7 +334,7 @@ void driveTime(int timeMs, int velocity) {
     left_mg.move(velocity);
     right_mg.move(velocity);
     pros::delay(timeMs);
-    driveStop();
+    driveStop(pros::E_MOTOR_BRAKE_COAST);
 }
 
 
@@ -349,13 +342,13 @@ void turnTime(int timeMs, int velocity) {
     left_mg.move(velocity);
     right_mg.move(-velocity);
     pros::delay(timeMs);
-    driveStop();
+    driveStop(pros::E_MOTOR_BRAKE_COAST);
 }
 
 
-void driveStop() {
-    left_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
-    right_mg.set_brake_mode(pros::E_MOTOR_BRAKE_BRAKE);
+void driveStop(pros::motor_brake_mode_e brakeMode) {
+    left_mg.set_brake_mode(brakeMode);
+    right_mg.set_brake_mode(brakeMode);
     left_mg.brake();
     right_mg.brake();
 }
