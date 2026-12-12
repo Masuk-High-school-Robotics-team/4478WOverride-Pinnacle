@@ -2,33 +2,53 @@
 #include "autonfunctions.hpp"
 
 void run_left_route() {
-    cascadeUp(100);
-    driveInch(14.5);
-    turntoPID(89);
-    cascadeUp(800);
-    driveInch(26.5);
-    cascadeDown(800);
-    clawToggle();
-    auton_delay(650);
-    driveInch(-27.5);
-    cascadeDown(100);
-    turntoPID(177);
-
-    driveInch(16.25);
-    auton_delay(100);
-    clawToggle();
-    auton_delay(100);
-    cascadeUp(250);
-    driveInch(-16.5);
-
-    turntoPID(88);
-    cascadeUp(1450);
+    cascadeUp(600);
+    driveInch(17.25);
+    turntoPID(86.5);
+    cascadeUp(1200);
+    driveInch(22);
+    cascadeDown(3400);
+    clawToggle(); //preload pin
     auton_delay(250);
-    driveInch(26.6);
-    auton_delay(1000);
-    cascadeDown(770);
+    driveInch(-28.3);
+    cascadeDown(400);
+    turntoPID(180); //set up for match load
+
+    //matchload 1
+    driveInch(12);
+    auton_delay(100);
     clawToggle();
-    driveInch(-7.6);
+    auton_delay(100);
+    cascadeUp(600);
+    driveInch(-13);
+
+    turntoPID(90);
+    cascadeUp(1600);
+    auton_delay(250);
+    driveInch(27);
+    auton_delay(1000);
+    cascadeDown(1000);
+    clawToggle();
+    driveInch(-14);
+
+    //matchload 2
+    driveInch(12);
+    auton_delay(100);
+    clawToggle();
+    auton_delay(100);
+    cascadeUp(600);
+    driveInch(-14);
+
+    turntoPID(90);
+    cascadeUp(1600);
+    auton_delay(250);
+    driveInch(27);
+    auton_delay(1000);
+    cascadeDown(1000);
+    clawToggle();
+    driveInch(-14);
+
+
 }
 
 void run_right_route() {

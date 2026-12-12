@@ -9,7 +9,7 @@
 namespace {
 
 constexpr std::uint32_t poll_interval_ms = 10;
-constexpr std::uint32_t countdown_ms = 3000;
+constexpr std::uint32_t countdown_ms = 10;
 constexpr char ready_status[] = "Left: Left   Up: Skills   Right: Right   Down: Stop";
 bool cancelled = false;
 
@@ -62,7 +62,7 @@ void run_selection(const Selection& selection) {
 bool auton_cancel_requested() {
     if (!cancelled) {
         cancelled = controller1.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN) == 1 ||
-                    controller1.is_connected() != 1 || pros::competition::is_disabled();
+                    controller1.is_connected() == 0 || pros::competition::is_disabled();
     }
     return cancelled;
 }

@@ -36,7 +36,7 @@ void clawClose();
 void clawToggle();
 
 // Simple Cascade Lift Functions (Motor degrees or time)
-void cascadeUp(double degrees, int velocity = 100);
-void cascadeDown(double degrees, int velocity = 100);
+void cascadeUp(double degrees, int velocity = 200);
+void cascadeDown(double degrees, int velocity = 200);
 void cascadeTime(int timeMs, int velocity = 100);
 void cascadeStop();

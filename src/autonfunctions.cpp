@@ -1,5 +1,6 @@
 #include "autonfunctions.hpp"
 #include "autons.hpp"
+#include "pros/abstract_motor.hpp"
 #include "pros/motors.h"
 #include <cmath>
 #include <vector>
@@ -15,9 +16,15 @@ static void waitDriveMotors() {
 }
 
 //helper to wait until lift motors finish moving
-static void waitLiftMotors() {
+// Gives up after the time the move should take at `velocity` rpm, plus 500 ms,
+// so a lift that buzzes against a hard stop can't eat the rest of auton.
+static void waitLiftMotors(double degrees, int velocity) {
+    const uint32_t start = pros::millis();
+    const uint32_t timeout =
+        std::fabs(degrees) / (std::max(std::abs(velocity), 1) * 6.0) * 1000 + 500; // rpm * 6 = deg/s
     auton_delay(50); // Small initial delay
-    while (!auton_cancel_requested() && std::abs(lift.get_actual_velocity()) > 1) {
+    while (!auton_cancel_requested() && pros::millis() - start < timeout &&
+           std::abs(lift.get_actual_velocity()) > 1) {
         auton_delay(20);
     }
     lift.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
@@ -95,15 +102,15 @@ double medianMotorPos() {
 bool checkMotors(double error) {
     return std::fabs(left_mg.get_actual_velocity()) < 40 &&
            std::fabs(right_mg.get_actual_velocity()) < 40 &&
-           std::fabs(error) < 4;
+           std::fabs(error) < 8;
 }
 
 // Turn PID: returns true when we've settled
 // 5% of 600 rpm = 30 rpm
 bool checkMotorsInertial(double error) {
-    return std::fabs(left_mg.get_actual_velocity()) < 20 &&
-           std::fabs(right_mg.get_actual_velocity()) < 20 &&
-           std::fabs(error) < 0.3;
+    return std::fabs(left_mg.get_actual_velocity()) < 30 &&
+           std::fabs(right_mg.get_actual_velocity()) < 30 &&
+           std::fabs(error) < 0.5;
 }
 
 // Drive straight a target distance in MOTOR degrees (positive = forward)
@@ -113,7 +120,9 @@ void drivePID(double target) {
     left_mg.tare_position_all();
     right_mg.tare_position_all();
 
-    int estimatedTimeOut = (target/(267*6) + .75) * 1000;
+    // fabs: a negative (backward) target used to give a negative timeout, which wraps to
+    // "never time out" (-27.5") or a uselessly short one (-16.5" got ~265 ms)
+    uint32_t estimatedTimeOut = (std::fabs(target)/(267*6) + .5) * 1000;
 
     bool PIDon = true;
 
@@ -123,9 +132,9 @@ void drivePID(double target) {
     //                start as the velocity gains scaled to the same strength.
     double pK, iK, dK;
     if (DRIVE_USE_VOLTAGE) {
-        pK = .379;  // proportional constant
-        iK = 0.0005;     // integral constant
-        dK = 7.7;  // derivative constantP
+        pK = .338;  // proportional constant
+        iK = 0;     // integral constant
+        dK = 6.8;  // derivative constantP
     } else {
         pK = 1.1;   // proportional constant
         iK = 0;     // integral constant
@@ -156,11 +165,11 @@ void drivePID(double target) {
         double speed = error * pK + integral * iK + derivative * dK;
 
         if (DRIVE_USE_VOLTAGE) {
-           // Not settled yet but power too low to move the robot -> bump it to the minimum
+           /*// Not settled yet but power too low to move the robot -> bump it to the minimum
             if (std::fabs(error) > 10 && std::fabs(speed) < DRIVE_MIN_POWER) {
                 speed = (speed >= 0 ? 1 : -1) * DRIVE_MIN_POWER;
             }
-            
+            */
             if (speed > 127) speed = 127;
             if (speed < -127) speed = -127;
 
@@ -386,14 +395,18 @@ void clawToggle() {
 void cascadeUp(double degrees, int velocity) {
     if (auton_cancel_requested()) return;
     lift.move_relative(-std::abs(degrees), std::abs(velocity));
-    waitLiftMotors();
+    waitLiftMotors(degrees, velocity);
 }
 
 
 void cascadeDown(double degrees, int velocity) {
     if (auton_cancel_requested()) return;
-    lift.move_relative(std::abs(degrees), std::abs(velocity));
-    waitLiftMotors();
+    // Up is negative, so the lift's height above its starting point is -position.
+    // Never go lower than the starting point.
+    double maxDown = std::max(0.0, -lift.get_position());
+    degrees = std::min(std::fabs(degrees), maxDown);
+    lift.move_relative(degrees, std::abs(velocity));
+    waitLiftMotors(degrees, velocity);
 }
 
 
