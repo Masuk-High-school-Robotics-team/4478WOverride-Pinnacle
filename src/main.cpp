@@ -47,11 +47,9 @@ void opcontrol() {
         }
 
         if (controller1.get_digital(E_CONTROLLER_DIGITAL_L1)) {
-            if (lift.get_position() < 0) {
-                lift.move(127);
-            } else {
-                lift.brake();
-            }
+            
+            lift.move(127);
+
         } else if (controller1.get_digital(E_CONTROLLER_DIGITAL_L2)) {
             lift.move(-127);
         } else {
@@ -60,7 +58,7 @@ void opcontrol() {
         }
 
         if (controller1.get_digital(E_CONTROLLER_DIGITAL_R2)) {
-            toggle.move(32);
+            toggle.move(80);
         } else {
             toggle.set_brake_mode(E_MOTOR_BRAKE_COAST);
             toggle.brake();
