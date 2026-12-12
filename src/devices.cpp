@@ -7,6 +7,8 @@
 
 using namespace pros;
 
+Controller controller1(E_CONTROLLER_MASTER);
+
  // left motor group
 MotorGroup right_mg({2, -21,}, MotorGearset::blue);
 // right motor group

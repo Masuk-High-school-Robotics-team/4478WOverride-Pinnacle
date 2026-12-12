@@ -1,8 +1,10 @@
 #pragma once
 
-struct AutonRoute {
-    const char* name;
-    void (*run)();
-};
+#include <cstdint>
 
-extern const AutonRoute auton_route;
+void run_left_route();
+void run_right_route();
+void run_skills_route();
+
+bool auton_cancel_requested();
+void auton_delay(std::uint32_t duration_ms);
