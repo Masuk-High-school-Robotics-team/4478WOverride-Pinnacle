@@ -138,6 +138,52 @@ void recf_skills_slot2() {
     
     pros::lcd::set_text(1, "Running: RECF Skills Slot 2"); 
 
+    cascadeUp(600);
+    driveInch(17.25);
+    turntoPID(86.5);
+    cascadeUp(1200);
+    driveInch(22);
+    cascadeDown(3400);
+    clawToggle(); //preload pin
+    auton_delay(250);
+    driveInch(-28.3);
+    cascadeDown(400);
+    turntoPID(180); //set up for match load
+
+    //matchload 1
+    driveInch(12);
+    auton_delay(100);
+    clawToggle();
+    auton_delay(100);
+    cascadeUp(600);
+    driveInch(-13);
+
+    turntoPID(90);
+    cascadeUp(1600);
+    auton_delay(250);
+    driveInch(27);
+    auton_delay(1000);
+    cascadeDown(1000);
+    clawToggle();
+    driveInch(-14);
+
+    //matchload 2
+    driveInch(12);
+    auton_delay(100);
+    clawToggle();
+    auton_delay(100);
+    cascadeUp(600);
+    driveInch(-14);
+
+    turntoPID(90);
+    cascadeUp(1600);
+    auton_delay(250);
+    driveInch(27);
+    auton_delay(1000);
+    cascadeDown(1000);
+    clawToggle();
+    driveInch(-14);
+
 }
 
 void recf_skills_slot3() {
