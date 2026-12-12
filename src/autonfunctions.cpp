@@ -153,11 +153,11 @@ void drivePID(double target) {
         double speed = error * pK + integral * iK + derivative * dK;
 
         if (DRIVE_USE_VOLTAGE) {
-           /*// Not settled yet but power too low to move the robot -> bump it to the minimum
+           // Not settled yet but power too low to move the robot -> bump it to the minimum
             if (std::fabs(error) > 10 && std::fabs(speed) < DRIVE_MIN_POWER) {
                 speed = (speed >= 0 ? 1 : -1) * DRIVE_MIN_POWER;
             }
-            */
+            
             if (speed > 127) speed = 127;
             if (speed < -127) speed = -127;
 
@@ -241,9 +241,9 @@ void turntoPID(double targetHeading) {
     // Voltage mode:  output is power (-127..127), velocity gains x 127/600 to start
     double pK, iK, dK;
     if (TURN_USE_VOLTAGE) {
-        pK = 1.161;   // proportional constant
+        pK = 1.2567;   // proportional constant
         iK = 0;      // integral constant
-        dK = 0.81;   // derivative constant
+        dK = 0.901;   // derivative constant
     } else {
         pK = 4.125;  // proportional constant
         iK = 0;      // integral constant
@@ -259,7 +259,7 @@ void turntoPID(double targetHeading) {
     double target = current + delta;
 
     double error = delta;
-    double prevError = error;
+    double prevError = error; 
     double integral = 0;
 
     uint32_t start = pros::millis();
@@ -272,7 +272,7 @@ void turntoPID(double targetHeading) {
         error = target - heading;
 
         integral += error;
-        if (std::fabs(error) > 50 || std::fabs(error) < 5) { // prevent integral windup
+        if (std::fabs(error) > 250 || std::fabs(error) < 10) { // prevent integral windup
             integral = 0;
         }
 

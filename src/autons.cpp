@@ -102,7 +102,7 @@ void recf_match_slot2() {
     
     pros::lcd::set_text(1, "Running: RECF Match Slot 2"); 
     //chassis.moveToPoint(0, 48, 10000);
-    driveInch(48);
+    turntoPID( 90);
 }
 void recf_match_slot3() { 
     

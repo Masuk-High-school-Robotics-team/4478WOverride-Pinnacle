@@ -102,7 +102,7 @@ void opcontrol() {
         }
 
         // cascade lift control(hold L1 to go up hold L2 to go down)
-        if (controller1.get_digital(E_CONTROLLER_DIGITAL_L1)) {
+        if (controller1.get_digital(pros::E_CONTROLLER_DIGITAL_L1)) {
             if (lift.get_position() < 0) {
                 lift.move(127);
         } else {
@@ -117,7 +117,7 @@ void opcontrol() {
 
         //toggle
         if (controller1.get_digital(E_CONTROLLER_DIGITAL_R2)) {
-            toggle.move(32);
+            toggle.move(67);
         }
         else{
             toggle.set_brake_mode(E_MOTOR_BRAKE_COAST);
