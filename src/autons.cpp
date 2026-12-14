@@ -7,7 +7,7 @@ void run_left_route() {
     turntoPID(86.5);
     cascadeUp(1200);
     driveInch(22);
-    cascadeDown(3400);
+    cascadeDown(3000);
     clawToggle(); //preload pin
     auton_delay(250);
     driveInch(-28.3);
@@ -25,7 +25,7 @@ void run_left_route() {
     turntoPID(90);
     cascadeUp(1600);
     auton_delay(250);
-    driveInch(27);
+    driveInch(29);
     auton_delay(1000);
     cascadeDown(1000);
     clawToggle();
