@@ -27,12 +27,12 @@ namespace motion::odometry {
         lemlib::TrackingWheel *leftWheel = nullptr;
         lemlib::TrackingWheel *rightWheel = nullptr;
 
-        // All three drive motors must return finite encoder positions and the expected gearing.
+        // The current drivetrain has two blue-cartridge motors per side.
         SensorFault motorFault(pros::MotorGroup &group) {
             const auto values = group.get_position_all();
             const auto gears = group.get_gearing_all();
-            if (values.size() != 3 || gears.size() != 3)
-                return {"expected three motor readings for drive group starting at port",
+            if (values.size() != 2 || gears.size() != 2)
+                return {"expected two motor readings for drive group starting at port",
                         std::abs(group.get_port())};
             for (std::uint8_t i = 0; i < values.size(); ++i) {
                 if (!std::isfinite(values[i]))

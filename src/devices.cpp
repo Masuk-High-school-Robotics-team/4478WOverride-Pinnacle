@@ -4,7 +4,7 @@
 
 pros::Controller controller1(pros::E_CONTROLLER_MASTER);
 
-pros::MotorGroup right_mg({-2, -21}, pros::MotorGearset::blue);
+pros::MotorGroup right_mg({2, -21}, pros::MotorGearset::blue);
 pros::MotorGroup left_mg({3, -13}, pros::MotorGearset::blue);
 
 

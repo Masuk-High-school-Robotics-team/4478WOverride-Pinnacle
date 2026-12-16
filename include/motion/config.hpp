@@ -2,7 +2,7 @@
 #include "motion/control.hpp"
 
 namespace motion::config {
-constexpr int imuPort = 16;
+constexpr int imuPort = 11;
 constexpr double wheelDiameter = 3.25;
 constexpr double wheelRpm = 450;
 constexpr double trackWidth = 13.0625;
