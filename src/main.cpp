@@ -31,34 +31,41 @@ void competition_initialize() {
 
 
 void autonomous() {
+    constexpr double testDistanceInches = 24;
+    motion::Options options(7000);
+    options.maxVoltage = 4500;
+    options.distance.largeTolerance = 0;
 
-    motion::Options options(5000);
-    options.turn.kP = 1.6;
-    // The final turn sets the ending heading after the position check.
-    options.headingHold.tolerance = 10;
-
-    std::printf("COORDINATE-POSE-TEST target=(17,17,-45) turnP=%.1f driveHeadingTol=%.0f "
-                "clockwiseSign=%.0f built=%s %s\n",
-                options.turn.kP, options.headingHold.tolerance,
-                motion::config::clockwiseOutputSign, __DATE__, __TIME__);
+    std::printf("LATERAL-TEST distance=%.1f in measurementSign=%.0f outputSign=%.0f "
+                "kP=%.3f kI=%.3f kD=%.3f tolerance=%.1f maxVoltage=%.0f timeout=%lu "
+                "built=%s %s\n",
+                testDistanceInches, motion::config::distanceMeasurementSign,
+                motion::config::distanceOutputSign,
+                options.distance.kP, options.distance.kI, options.distance.kD,
+                options.distance.tolerance, options.maxVoltage,
+                static_cast<unsigned long>(options.timeoutMs),
+                __DATE__, __TIME__);
     motion::beginAutonomous();
     // run_selected_auton();
 
     if (!motion::setPose(0, 0, 0)) {
         motion::endAutonomous();
-        std::printf("COORDINATE-POSE-TEST aborted: pose reset failed\n");
+        std::printf("LATERAL-TEST aborted: pose reset failed\n");
         return;
     }
 
-    // Turn right about 45 degrees, drive about 24 inches, then turn left about 90 degrees.
-    const auto result = motion::moveToPose(17, 17, -45, options);
+    // Drive forward and back to exercise the lateral distance controller.
+    const auto forwardResult = motion::driveDistance(testDistanceInches, options);
+    motion::Result returnResult = motion::Result::cancelled;
+    if (forwardResult == motion::Result::settled) {
+        returnResult = motion::driveDistance(-testDistanceInches, options);
+    }
     motion::endAutonomous();
 
     const auto pose = motion::getPose();
-    std::printf("COORDINATE-POSE-TEST result=%s pose=(%.2f,%.2f,%.2f)\n",
-                motion::resultName(result), pose.x, pose.y, pose.theta);
-
-
+    std::printf("LATERAL-TEST forward=%s return=%s pose=(%.2f,%.2f,%.2f)\n",
+                motion::resultName(forwardResult), motion::resultName(returnResult),
+                pose.x, pose.y, pose.theta);
 }
 
 

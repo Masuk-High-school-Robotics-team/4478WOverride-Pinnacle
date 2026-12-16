@@ -153,7 +153,9 @@ namespace motion {
                 //straight travel uses encoder distance; turning uses the accumulated field
                 //heading
                 const double measured =
-                    driving ? sample.distance - start.distance : sample.pose.theta;
+                    driving ? config::distanceMeasurementSign *
+                                  (sample.distance - start.distance)
+                            : sample.pose.theta;
                 const double error =
                     !driving && shortest ? wrapDegrees(target - measured) : target - measured;
                 const double headingError = wrapDegrees(start.pose.theta - sample.pose.theta);
@@ -179,7 +181,7 @@ namespace motion {
                 previousCorrection = correction;
                 // The hardware direction test established which differential output is clockwise.
                 // This sign applies equally to in-place turns and straight-drive heading hold.
-                auto output = limitOutput(driving ? control : 0,
+                auto output = limitOutput(driving ? config::distanceOutputSign * control : 0,
                                           config::clockwiseOutputSign * (driving ? correction : control),
                                           options.maxVoltage);
                 output.left = slew(output.left, previous.left, options.acceleration, dt);
@@ -193,7 +195,9 @@ namespace motion {
                 //feed the actual limited output back to the integral anti-windup calculation
                 const double appliedTurn = config::clockwiseOutputSign *
                                            (output.left - output.right) / 2;
-                primary.commit(driving ? (output.left + output.right) / 2 : appliedTurn);
+                primary.commit(driving ? config::distanceOutputSign *
+                                            (output.left + output.right) / 2
+                                      : appliedTurn);
                 if (driving)
                     heading.commit(appliedTurn);
                 if (!command.output(output)) {
@@ -204,11 +208,15 @@ namespace motion {
                 if (options.telemetry && now - lastLog >= config::telemetryMs) {
                     const auto p = primary.terms(), h = heading.terms();
                     std::printf(
-                        "motion,%s,t=%lu,target=%.3f,measured=%.3f,error=%.3f,P=%.1f,I=%.1f,D=%.1f,"
+                        "motion,%s,t=%lu,target=%.3f,measured=%.3f,error=%.3f,"
+                        "leftDelta=%.3f,rightDelta=%.3f,cmd=%.1f,P=%.1f,I=%.1f,D=%.1f,"
                         "headingError=%.3f,hP=%.1f,hI=%.1f,hD=%.1f,left=%.0f,right=%.0f,"
                         "x=%.2f,y=%.2f\n",
                         driving ? "distance" : "turn",
                         static_cast<unsigned long>(now - command.start), target, measured, error,
+                        sample.leftDistance - start.leftDistance,
+                        sample.rightDistance - start.rightDistance,
+                        driving ? config::distanceOutputSign * control : control,
                         p.p, p.i, p.d, headingError, h.p, h.i, h.d, output.left, output.right,
                         sample.pose.x, sample.pose.y);
                     lastLog = now;

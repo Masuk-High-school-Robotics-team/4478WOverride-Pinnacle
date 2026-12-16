@@ -2,12 +2,17 @@
 #include "motion/control.hpp"
 
 namespace motion::config {
-constexpr int imuPort = 11;
+constexpr int imuPort = 14;
 constexpr double wheelDiameter = 3.25;
 constexpr double wheelRpm = 450;
 constexpr double trackWidth = 13.0625;
 constexpr std::uint32_t loopMs = 10;
 constexpr std::uint32_t telemetryMs = 100;
+
+// Map encoder distance and PID output so positive targets mean physical forward travel.
+// Motor direction definitions remain unchanged.
+constexpr double distanceMeasurementSign = -1;
+constexpr double distanceOutputSign = -1;
 
 // Robot direction test: left positive / right negative rotates counterclockwise.
 // Reverse only angular mixing so positive heading commands rotate clockwise.
