@@ -85,7 +85,7 @@ void recf_skills_slot4() {
 }
 
 
-// All profiles are UNTUNED. Run only on a clear practice field.
+// Run tuning routines on a clear practice field.
 // These functions ARE the tuning routines. The menu matrix below points directly
 // to them, rather than to the empty vex_skills_slot3/4 and recf_skills_slot2 bodies.
 // Select VEX Override -> Skills -> Slot 3 to run this turn test in autonomous.

@@ -36,11 +36,15 @@ namespace motion {
                    (p.tolerance > 0 || p.largeTolerance > 0);
         }
 
-        //validate the overall deadline, voltage ceiling, acceleration, and all pid profiles
+        // Validate the deadline, output overrides, and PID profiles before moving.
         bool validOptions(const Options &o) {
-            return o.timeoutMs > 0 && o.timeoutMs < 0x80000000u && std::isfinite(o.maxVoltage) &&
-                   o.maxVoltage > 0 && o.maxVoltage <= 12000 && std::isfinite(o.acceleration) &&
-                   o.acceleration > 0 && std::isfinite(o.pointTolerance) && o.pointTolerance > 0 &&
+            const bool validVoltage = !o.maxVoltage ||
+                (std::isfinite(*o.maxVoltage) && *o.maxVoltage > 0 &&
+                 *o.maxVoltage <= config::motorMaxVoltage);
+            const bool validAcceleration = !o.acceleration ||
+                (std::isfinite(*o.acceleration) && *o.acceleration > 0);
+            return o.timeoutMs > 0 && o.timeoutMs < 0x80000000u && validVoltage &&
+                   validAcceleration && std::isfinite(o.pointTolerance) && o.pointTolerance > 0 &&
                    validProfile(o.distance) && validProfile(o.headingHold) && validProfile(o.turn);
         }
 
@@ -127,10 +131,15 @@ namespace motion {
             const auto start = odometry::sample();
             const auto &options = command.options;
             const auto &profile = driving ? options.distance : options.turn;
+            const double maxVoltage = options.maxVoltage.value_or(
+                driving ? config::distanceMaxVoltage : config::turnMaxVoltage);
+            const double acceleration = options.acceleration.value_or(
+                driving ? config::distanceAcceleration : config::turnAcceleration);
             PID primary(profile, !driving && shortest);
             PID heading(options.headingHold, true);
             ProfileSettler primarySettler, headingSettler;
             double previousControl = 0, previousCorrection = 0;
+            double previousHeading = start.pose.theta;
             DriveOutput previous{0, 0};
             auto wake = pros::millis(), previousTime = wake;
             auto lastLog = wake - config::telemetryMs;
@@ -159,6 +168,8 @@ namespace motion {
                 const double error =
                     !driving && shortest ? wrapDegrees(target - measured) : target - measured;
                 const double headingError = wrapDegrees(start.pose.theta - sample.pose.theta);
+                const double headingSpeed = std::abs(sample.pose.theta - previousHeading) / dt;
+                previousHeading = sample.pose.theta;
 
                 //error needs to stay inside tolerance the whole settling time
                 const bool primaryDone = primarySettler.update(error, profile, now);
@@ -171,21 +182,31 @@ namespace motion {
 
                 //calculate pid outputs, mix forward/turn power, then limit voltage and
                 //acceleration
-                const double control =
+                double control =
                     profileSlew(primary.update(error, dt), previousControl, profile.slew, dt);
                 previousControl = control;
+                // Overcome drivetrain friction when the turn nearly stops outside tolerance.
+                // Preserve braking requests and let the PID settle normally inside tolerance.
+                const double angleRemaining = std::abs(error);
+                if (!driving && angleRemaining > profile.tolerance &&
+                    angleRemaining <= config::turnMinVoltageRange &&
+                    headingSpeed < config::turnMinVoltageSpeed && control * error > 0) {
+                    const double minVoltage = std::min(config::turnMinVoltage, maxVoltage);
+                    control = std::copysign(std::max(std::abs(control), minVoltage), control);
+                }
                 const double correction =
                     driving ? profileSlew(heading.update(headingError, dt), previousCorrection,
                                           options.headingHold.slew, dt)
                             : 0;
                 previousCorrection = correction;
-                // The hardware direction test established which differential output is clockwise.
-                // This sign applies equally to in-place turns and straight-drive heading hold.
-                auto output = limitOutput(driving ? config::distanceOutputSign * control : 0,
-                                          config::clockwiseOutputSign * (driving ? correction : control),
-                                          options.maxVoltage);
-                output.left = slew(output.left, previous.left, options.acceleration, dt);
-                output.right = slew(output.right, previous.right, options.acceleration, dt);
+                // In-place turns and drive heading hold use independently tuned output signs.
+                auto output = limitOutput(
+                    driving ? config::distanceOutputSign * control : 0,
+                    driving ? config::headingHoldOutputSign * correction
+                            : config::clockwiseOutputSign * control,
+                    maxVoltage);
+                output.left = slew(output.left, previous.left, acceleration, dt);
+                output.right = slew(output.right, previous.right, acceleration, dt);
                 //pid outputs can exceed floating point range with invalid extreme settings
                 if (!std::isfinite(output.left) || !std::isfinite(output.right)) {
                     command.brake();
@@ -193,11 +214,10 @@ namespace motion {
                 }
 
                 //feed the actual limited output back to the integral anti-windup calculation
+                const double appliedForward = (output.left + output.right) / 2;
                 const double appliedTurn = config::clockwiseOutputSign *
                                            (output.left - output.right) / 2;
-                primary.commit(driving ? config::distanceOutputSign *
-                                            (output.left + output.right) / 2
-                                      : appliedTurn);
+                primary.commit(driving ? config::distanceOutputSign * appliedForward : appliedTurn);
                 if (driving)
                     heading.commit(appliedTurn);
                 if (!command.output(output)) {
@@ -211,14 +231,14 @@ namespace motion {
                         "motion,%s,t=%lu,target=%.3f,measured=%.3f,error=%.3f,"
                         "leftDelta=%.3f,rightDelta=%.3f,cmd=%.1f,P=%.1f,I=%.1f,D=%.1f,"
                         "headingError=%.3f,hP=%.1f,hI=%.1f,hD=%.1f,left=%.0f,right=%.0f,"
-                        "x=%.2f,y=%.2f\n",
+                        "x=%.2f,y=%.2f,applied=%.1f\n",
                         driving ? "distance" : "turn",
                         static_cast<unsigned long>(now - command.start), target, measured, error,
                         sample.leftDistance - start.leftDistance,
                         sample.rightDistance - start.rightDistance,
                         driving ? config::distanceOutputSign * control : control,
                         p.p, p.i, p.d, headingError, h.p, h.i, h.d, output.left, output.right,
-                        sample.pose.x, sample.pose.y);
+                        sample.pose.x, sample.pose.y, driving ? appliedForward : appliedTurn);
                     lastLog = now;
                 }
                 pros::Task::delay_until(&wake, config::loopMs);

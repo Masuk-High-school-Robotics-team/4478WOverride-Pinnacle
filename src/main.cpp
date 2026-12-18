@@ -18,7 +18,8 @@ void initialize() {
 
 void disabled() { 
 
-    motion::endAutonomous(); 
+    motion::endAutonomous();
+    stopAutonActions();
 
 }
 
@@ -26,46 +27,41 @@ void disabled() {
 
 
 void competition_initialize() {
-
+    disabled();
 }
 
 
 void autonomous() {
-    constexpr double testDistanceInches = 24;
-    motion::Options options(7000);
-    options.maxVoltage = 4500;
-    options.distance.largeTolerance = 0;
+    constexpr double testHeading = 90;
+    const motion::Options options(3500);
 
-    std::printf("LATERAL-TEST distance=%.1f in measurementSign=%.0f outputSign=%.0f "
-                "kP=%.3f kI=%.3f kD=%.3f tolerance=%.1f maxVoltage=%.0f timeout=%lu "
-                "built=%s %s\n",
-                testDistanceInches, motion::config::distanceMeasurementSign,
-                motion::config::distanceOutputSign,
-                options.distance.kP, options.distance.kI, options.distance.kD,
-                options.distance.tolerance, options.maxVoltage,
+    std::printf("ANGULAR-TEST target=%.1f deg outputSign=%.0f "
+                "kP=%.3f kI=%.3f kD=%.3f dFilterMs=%.0f tolerance=%.1f settleMs=%lu "
+                "iLimit=%.0f minTurnVoltage=%.0f maxVoltage=%.0f acceleration=%.0f "
+                "timeout=%lu built=%s %s\n",
+                testHeading, motion::config::clockwiseOutputSign,
+                options.turn.kP, options.turn.kI, options.turn.kD,
+                1000 * options.turn.derivativeFilter, options.turn.tolerance,
+                static_cast<unsigned long>(options.turn.settleMs),
+                options.turn.integralLimit, motion::config::turnMinVoltage,
+                motion::config::turnMaxVoltage,
+                motion::config::turnAcceleration,
                 static_cast<unsigned long>(options.timeoutMs),
                 __DATE__, __TIME__);
     motion::beginAutonomous();
+    stopAutonActions();
     // run_selected_auton();
 
     if (!motion::setPose(0, 0, 0)) {
         motion::endAutonomous();
-        std::printf("LATERAL-TEST aborted: pose reset failed\n");
+        std::printf("ANGULAR-TEST aborted: pose reset failed\n");
         return;
     }
 
-    // Drive forward and back to exercise the lateral distance controller.
-    const auto forwardResult = motion::driveDistance(testDistanceInches, options);
-    motion::Result returnResult = motion::Result::cancelled;
-    if (forwardResult == motion::Result::settled) {
-        returnResult = motion::driveDistance(-testDistanceInches, options);
-    }
+    const auto result = motion::turnToHeading(testHeading, options);
     motion::endAutonomous();
-
-    const auto pose = motion::getPose();
-    std::printf("LATERAL-TEST forward=%s return=%s pose=(%.2f,%.2f,%.2f)\n",
-                motion::resultName(forwardResult), motion::resultName(returnResult),
-                pose.x, pose.y, pose.theta);
+    std::printf("ANGULAR-TEST result=%s finalHeading=%.2f\n",
+                motion::resultName(result), static_cast<double>(motion::getPose().theta));
 }
 
 
@@ -74,6 +70,7 @@ void opcontrol() {
 
 
     motion::driverTakeover();
+    stopAutonActions();
 
 
     while (true) {

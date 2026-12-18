@@ -1,6 +1,7 @@
 #pragma once
 #include "motion/config.hpp"
 #include "lemlib/pose.hpp"
+#include <optional>
 
 namespace motion {
 enum class Result { settled, timedOut, cancelled, sensorFault, positionNotReached, invalidOptions };
@@ -11,8 +12,9 @@ struct Options {
     PIDProfile distance = config::distance;
     PIDProfile headingHold = config::headingHold;
     PIDProfile turn = config::turn;
-    double maxVoltage = config::maxVoltage;
-    double acceleration = config::acceleration;
+    // Overrides apply to every stage of a command. Empty values use each stage's defaults.
+    std::optional<double> maxVoltage;
+    std::optional<double> acceleration;
     double pointTolerance = config::pointTolerance;
     bool telemetry = true;
 };
