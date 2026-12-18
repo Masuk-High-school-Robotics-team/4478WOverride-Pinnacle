@@ -19,7 +19,7 @@ struct Selection {
     pros::controller_digital_e_t button;
     const char* countdown_status;
     const char* running_status;
-    void (*run)();
+    motion::Result (*run)();
 };
 
 constexpr Selection selections[] = {
@@ -46,19 +46,21 @@ void run_selection(const Selection& selection) {
     cancelled = false;
     set_brain_status(selection.countdown_status);
     auton_delay(countdown_ms);
+    auto result = motion::Result::cancelled;
     if (!auton_cancel_requested()) {
         set_brain_status(selection.running_status);
         motion::beginAutonomous(auton_cancel_requested);
-        selection.run();
+        result = selection.run();
     }
 
-    if (auton_cancel_requested()) {
+    if (auton_cancel_requested() || result == motion::Result::cancelled) {
         stop_motors();
         set_brain_status("Auton stopped");
     } else {
         motion::endAutonomous();
         stopAutonActions();
-        set_brain_status("Auton complete");
+        set_brain_status(result == motion::Result::settled ? "Auton complete"
+                                                          : motion::resultName(result));
     }
 }
 

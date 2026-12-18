@@ -9,6 +9,6 @@ pros::MotorGroup left_mg({3, -13}, pros::MotorGearset::blue);
 pros::adi::Pneumatics claw('C', false);
 pros::MotorGroup lift({6, -17, 8, -15}, pros::MotorGearset::green, pros::MotorUnits::degrees);
 pros::MotorGroup toggle({7, -9});
-pros::Imu imu(11);
+pros::Imu imu(14);
 
 lemlib::ExpoDriveCurve throttle_curve(3, 10, 1.019);
