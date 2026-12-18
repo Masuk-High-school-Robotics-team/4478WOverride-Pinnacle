@@ -1,20 +1,14 @@
 #pragma once
 
-#include "main.h"
-#include "pros/motors.h"
+#include "devices.hpp"
+#include <functional>
 
-// Hardware references from main.cpp
-extern pros::Controller controller1;
-extern pros::MotorGroup left_mg;
-extern pros::MotorGroup right_mg;
-extern pros::adi::Pneumatics claw;
-extern pros::MotorGroup lift;
-extern pros::Imu imu;
+// Run both actions in parallel and wait for them to finish. Capture local
+// values by value in the background action, which runs on a separate task.
+bool runTogether(std::function<void()> background, const std::function<void()>& foreground);
+void stopAutonActions();
 
-// PID Functions (ported from 4478W_PushBack)
-double medianMotorPos();
-bool checkMotors(double error);
-bool checkMotorsInertial(double error);
+// Existing route helpers that use the controllers in motion/motion.hpp.
 void drivePID(double target);          // motor degrees, positive = forward
 void turnPID(double target);           // relative degrees, positive = right
 void turntoPID(double targetHeading);  // absolute heading, 0-360
@@ -35,7 +29,7 @@ void clawOpen();
 void clawClose();
 void clawToggle();
 
-// Simple Cascade Lift Functions (Motor degrees or time)
+// Cascade lift functions (motor degrees or time)
 void cascadeUp(double degrees, int velocity = 200);
 void cascadeDown(double degrees, int velocity = 200);
 void cascadeTime(int timeMs, int velocity = 100);

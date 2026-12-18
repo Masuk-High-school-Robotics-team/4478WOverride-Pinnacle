@@ -1,6 +1,7 @@
 #include "menu.hpp"
 #include "devices.hpp"
 #include "liblvgl/lvgl.h"
+#include "motion/motion.hpp"
 
 #include <atomic>
 #include <cmath>
@@ -111,7 +112,7 @@ void refresh_telemetry(lv_timer_t*) {
     char heading[16];
     char imu_heading[16];
     char text[112];
-    const auto pose = chassis.getPose();
+    const auto pose = motion::getPose();
     format_value(battery, pros::battery::get_capacity(), 0);
     format_value(x, pose.x, 1);
     format_value(y, pose.y, 1);

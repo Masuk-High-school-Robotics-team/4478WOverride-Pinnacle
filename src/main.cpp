@@ -3,15 +3,17 @@
 #include "autons.hpp"
 #include "devices.hpp"
 #include "menu.hpp"
+#include "motion/motion.hpp"
 
 #include <algorithm>
+#include <atomic>
 
 namespace {
 
 constexpr std::uint32_t poll_interval_ms = 10;
 constexpr std::uint32_t countdown_ms = 10;
 constexpr char ready_status[] = "Left: Left   Up: Skills   Right: Right   Down: Stop";
-bool cancelled = false;
+std::atomic<bool> cancelled{false};
 
 struct Selection {
     pros::controller_digital_e_t button;
@@ -27,8 +29,8 @@ constexpr Selection selections[] = {
 };
 
 void stop_motors() {
-    driveStop(pros::E_MOTOR_BRAKE_BRAKE);
-    cascadeStop();
+    motion::endAutonomous();
+    stopAutonActions();
     toggle.brake();
 }
 
@@ -46,6 +48,7 @@ void run_selection(const Selection& selection) {
     auton_delay(countdown_ms);
     if (!auton_cancel_requested()) {
         set_brain_status(selection.running_status);
+        motion::beginAutonomous(auton_cancel_requested);
         selection.run();
     }
 
@@ -53,6 +56,8 @@ void run_selection(const Selection& selection) {
         stop_motors();
         set_brain_status("Auton stopped");
     } else {
+        motion::endAutonomous();
+        stopAutonActions();
         set_brain_status("Auton complete");
     }
 }
@@ -60,10 +65,9 @@ void run_selection(const Selection& selection) {
 } // namespace
 
 bool auton_cancel_requested() {
-    if (!cancelled) {
-        cancelled = controller1.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN) == 1 ||
-                    controller1.is_connected() == 0 || pros::competition::is_disabled();
-    }
+    if (!cancelled && (controller1.get_digital(pros::E_CONTROLLER_DIGITAL_DOWN) == 1 ||
+                       controller1.is_connected() == 0 || pros::competition::is_disabled()))
+        cancelled = true;
     return cancelled;
 }
 
@@ -78,7 +82,8 @@ void auton_delay(std::uint32_t duration_ms) {
 
 void initialize() {
     init_brain_menu("4478W Autons", true);
-    chassis.calibrate();
+    motion::initialize();
+    lift.tare_position_all();
     set_brain_status(ready_status);
 }
 
