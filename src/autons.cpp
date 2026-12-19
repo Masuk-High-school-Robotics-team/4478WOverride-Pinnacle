@@ -58,29 +58,62 @@ motion::Result run_left_route() {
     const bool preLoadScore = runTogether(
         [] { cascadeUp(600); },
         [&result] {
-            result = motion::moveToPose(0, 17.25, 90, motion::Options{5000});
-            if (result != motion::Result::settled) return;
+            
+            result = motion::moveToPose(0, 17.25, 92, motion::Options{5000});
+            //if (result != motion::Result::settled) return;
 
-            result = motion::moveToPose(18, 22, 90, motion::Options{5000});
-            clawOpen();
+            //result = motion::moveToPose(18, 17.25, 90, motion::Options{5000});
+            driveDistance(18, motion::Options{5000});
+            cascadeDown(600);
+            clawToggle();//open
+            
         }
     );
+    /*
     if (!preLoadScore) return motion::Result::cancelled;
     if (result != motion::Result::settled) return result;
+    */
+
+    motion::driveDistance(-23.75, motion::Options{5000});
+    motion::turnBy(92, motion::Options{5000});
+
+    motion::driveDistance(14, motion::Options{1000});
+    clawToggle();//close
+    cascadeUp(250);
+    motion::driveDistance(-12.5, motion::Options{1000});
+    motion::turnBy(-92, motion::Options{5000});
 
     
     const bool backToMatchLoad = runTogether(
-        [] { cascadeDown(600); },
+        [] { cascadeUp(700); },
         [&result] {
-            result = motion::moveToPose(0, 17.25, 180, motion::Options{5000});
-            if (result != motion::Result::settled) return;
+            result = motion::driveDistance(24, motion::Options{3000});
+            //if (result != motion::Result::settled) return;
 
-            result = motion::moveToPose(-2, 0, 0, motion::Options{5000});
-            clawClose();
+            //result = motion::moveToPose(-2, 0, 0, motion::Options{5000});
+            
         }
     );
+
+    cascadeDown(500);
+    clawToggle();
+    auton_delay(100);
+    motion::driveDistance(-10, motion::Options{2000});
+    cascadeDown(1200);
+
+    /*
     if (!backToMatchLoad) return motion::Result::cancelled;
     if (result != motion::Result::settled) return result;
+    */
+    /*
+    motion::driveDistance(-19.5, motion::Options{5000});
+    motion::turnBy(92, motion::Options{5000});
+
+    motion::driveDistance(17.25, motion::Options{5000});
+    clawClose();
+    motion::driveDistance(-17.25, motion::Options{5000});
+    motion::turnBy(-92, motion::Options{5000});
+    */
 
 
     return result;
